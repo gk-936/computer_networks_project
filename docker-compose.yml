@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  master:
+    build:
+      context: .
+      dockerfile: Dockerfile.master
+    container_name: master
+    hostname: master
+    networks:
+      ha-network:
+        ipv4_address: 172.20.0.2
+    ports:
+      - "5001:5001"
+    environment:
+      - NODE_ID=master
+      - PORT=5001
+      - LOG_LEVEL=INFO
+    volumes:
+      - master_data:/data
+    command: python /app/master.py
+    restart: unless-stopped
+
+  worker1:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: worker1
+    hostname: worker1
+    networks:
+      ha-network:
+        ipv4_address: 172.20.0.3
+    ports:
+      - "5002:5002"
+    environment:
+      - WORKER_ID=1
+      - PRIORITY_ID=100
+      - PORT=5002
+      - MASTER_URL=http://master:5001
+      - LOG_LEVEL=INFO
+    volumes:
+      - worker1_data:/data
+    command: python /app/worker.py
+    depends_on:
+      - master
+    restart: unless-stopped
+
+  worker2:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: worker2
+    hostname: worker2
+    networks:
+      ha-network:
+        ipv4_address: 172.20.0.4
+    ports:
+      - "5003:5003"
+    environment:
+      - WORKER_ID=2
+      - PRIORITY_ID=50
+      - PORT=5003
+      - MASTER_URL=http://master:5001
+      - LOG_LEVEL=INFO
+    volumes:
+      - worker2_data:/data
+    command: python /app/worker.py
+    depends_on:
+      - master
+    restart: unless-stopped
+
+networks:
+  ha-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  master_data:
+  worker1_data:
+  worker2_data:

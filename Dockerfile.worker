@@ -1,0 +1,14 @@
+FROM python:3.9-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+COPY worker.py .
+COPY utils.py .
+COPY database.py .
+
+EXPOSE 5002 5003
+
+CMD ["python", "/app/worker.py"]
